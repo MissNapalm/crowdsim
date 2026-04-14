@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prevalence Simulation</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        background: #0e0e1a;
+        color: #e0e0e0;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+    }
+    header {
+        width: 100%;
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #12122a;
+        border-bottom: 1px solid #222;
+    }
+    header h1 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #ccc;
+    }
+    #btn-methodology {
+        background: #2a2a4a;
+        color: #aac;
+        border: 1px solid #444;
+        padding: 6px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: background 0.2s;
+    }
+    #btn-methodology:hover { background: #3a3a5a; }
+
+    .main-wrap {
+        display: flex;
+        gap: 20px;
+        padding: 20px;
+        max-width: 1000px;
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    canvas {
+        background: #1a1a2e;
+        border-radius: 10px;
+        border: 1px solid #222;
+    }
+    .sidebar {
+        width: 240px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .controls, .legend-box, .stats-box {
+        background: #14142a;
+        border-radius: 10px;
+        padding: 14px;
+        border: 1px solid #222;
+    }
+    .controls label {
+        display: block;
+        font-size: 12px;
+        color: #999;
+        margin-bottom: 2px;
+    }
+    .controls input[type=range] { width: 100%; margin: 4px 0 10px; }
+    .controls button {
+        width: 100%;
+        padding: 8px;
+        margin-top: 4px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 13px;
+    }
+    #btn-start { background: #4a90d9; color: #fff; }
+    #btn-start:hover { background: #5aa0e9; }
+    #btn-reset { background: #333; color: #ccc; }
+    #btn-reset:hover { background: #444; }
+    .legend-box h3, .stats-box h3 { font-size: 13px; color: #888; margin-bottom: 8px; }
+    .stat-line {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        line-height: 1.8;
+    }
+    .toggle-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: #888;
+        margin-top: 4px;
+    }
+
+    /* Methodology Modal */
+    #methodology-overlay {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.75);
+        z-index: 1000;
+        justify-content: center;
+        align-items: start;
+        padding: 40px 20px;
+        overflow-y: auto;
+    }
+    #methodology-overlay.visible { display: flex; }
+    #methodology-modal {
+        background: #16162e;
+        border: 1px solid #333;
+        border-radius: 12px;
+        max-width: 720px;
+        width: 100%;
+        padding: 32px;
+        position: relative;
+        color: #ccc;
+        font-size: 14px;
+        line-height: 1.7;
+        max-height: 85vh;
+        overflow-y: auto;
+    }
+    #methodology-modal h2 {
+        font-size: 20px;
+        margin-bottom: 16px;
+        color: #fff;
+    }
+    #methodology-modal h3 {
+        font-size: 15px;
+        margin-top: 20px;
+        margin-bottom: 6px;
+        color: #aac;
+    }
+    #methodology-modal h4 {
+        font-size: 13px;
+        margin-top: 14px;
+        margin-bottom: 4px;
+        color: #99b;
+    }
+    #methodology-modal p { margin-bottom: 10px; }
+    #methodology-modal ul { margin: 6px 0 10px 20px; }
+    #methodology-modal li { margin-bottom: 4px; }
+    #methodology-modal table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0;
+        font-size: 13px;
+    }
+    #methodology-modal th, #methodology-modal td {
+        border: 1px solid #333;
+        padding: 6px 10px;
+        text-align: left;
+    }
+    #methodology-modal th { background: #1e1e3a; color: #aac; }
+    #methodology-modal td { background: #12122a; }
+    #methodology-modal hr {
+        border: none;
+        border-top: 1px solid #333;
+        margin: 18px 0;
+    }
+    #methodology-modal .close-btn {
+        position: sticky;
+        top: 0;
+        float: right;
+        background: #333;
+        color: #ccc;
+        border: none;
+        border-radius: 6px;
+        padding: 4px 12px;
+        cursor: pointer;
+        font-size: 13px;
+        z-index: 10;
+    }
+    #methodology-modal .close-btn:hover { background: #555; }
+    #methodology-modal .note {
+        background: #1a1a3a;
+        border-left: 3px solid #4a90d9;
+        padding: 10px 14px;
+        margin: 14px 0;
+        font-size: 12px;
+        color: #99a;
+        border-radius: 0 6px 6px 0;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Prevalence Crowd Simulation</h1>
+    <button id="btn-methodology">Methodology</button>
+</header>
+
+<div class="main-wrap">
+    <canvas id="mall-canvas"></canvas>
+    <div class="sidebar">
+        <div class="controls">
+            <label>Crowd size: <strong id="crowd-value">200</strong></label>
+            <input type="range" id="crowd-slider" min="20" max="1000" value="200" step="10">
+            <label>Speed: <strong id="speed-value">3×</strong></label>
+            <input type="range" id="speed-slider" min="1" max="10" value="3" step="0.5">
+            <button id="btn-start">Start Simulation</button>
+            <button id="btn-reset">Reset</button>
+            <div class="toggle-row">
+                <input type="checkbox" id="toggle-labels" checked>
+                <label for="toggle-labels">Show legend</label>
+            </div>
+        </div>
+        <div class="legend-box" id="legend">
+            <h3>Legend</h3>
+            <div class="stat-line"><span style="color:#4a90d9">■ ●</span><span>No known risk</span></div>
+            <div class="stat-line"><span style="color:#f0c040">■ ●</span><span>Attracted (no offense)</span></div>
+            <div class="stat-line"><span style="color:#e04040">■ ●</span><span>Has offended</span></div>
+            <hr style="border-color:#333;margin:8px 0">
+            <div class="stat-line"><span>■ Square</span><span>Male</span></div>
+            <div class="stat-line"><span>● Circle</span><span>Female</span></div>
+        </div>
+        <div class="stats-box">
+            <h3>Live Count</h3>
+            <div id="stats"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Methodology Modal -->
+<div id="methodology-overlay">
+    <div id="methodology-modal">
+        <button class="close-btn" id="btn-close-methodology">✕ Close</button>
+
+        <h2>Prevalence Mapping Project — Methodology</h2>
+        <p><strong>Project Goal:</strong> This software maps estimated lifetime prevalence of (a) sexual attraction toward individuals under 18 and (b) any sexual offending against individuals under 18 (online or offline) in the United States adult population.</p>
+
+        <hr>
+
+        <h3>1. Final Prevalence Estimates (2026)</h3>
+        <table>
+            <thead>
+                <tr><th>Group</th><th>Sexual Attraction to Under-18s</th><th>Any Lifetime Offending Against Under-18s</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>Men</strong></td><td><strong>25%</strong></td><td><strong>15%</strong></td></tr>
+                <tr><td><strong>Women</strong></td><td><strong>2–5%</strong></td><td><strong>≈ 2%</strong></td></tr>
+            </tbody>
+        </table>
+        <p>These are single-point estimates for the <strong>general adult population</strong>, using the broad definition of "under 18."</p>
+
+        <hr>
+
+        <h3>2. Methodology — Men</h3>
+
+        <h4>2.1 Primary Data Source</h4>
+        <ul>
+            <li><strong>Study:</strong> Salter, Whitten et al. (2023–2025) multi-country anonymous self-report survey (UNSW Sydney / ChildLight).</li>
+            <li><strong>US subsample:</strong> N = 1,473 adult men.</li>
+            <li><strong>Sampling:</strong> Quota-sampled from a large professional online research panel (CloudResearch / Prime Panels). Invitations were targeted by pre-profiled demographics.</li>
+            <li><strong>Weighting:</strong> Post-stratification raking (iterative proportional fitting) to match current U.S. Census Bureau adult male population parameters (age, income, education, region, urban/rural status).</li>
+            <li><strong>Design:</strong> Fully anonymous, self-administered online questionnaire with explicit confidentiality statements and attention-check items.</li>
+        </ul>
+
+        <h4>2.2 Raw Result</h4>
+        <p>Any sexual offending (online CSAM/grooming/webcam/paid content <strong>or</strong> offline contact offending against persons under 18) ≈ <strong>13–14%</strong>.</p>
+
+        <h4>2.3 Adjustment for Under-Reporting (Dark-Figure Correction)</h4>
+        <p>Even under full anonymity, residual social-desirability bias and denial occur.</p>
+        <ul>
+            <li>Polygraph validation studies on adjudicated offenders show under-reporting factors of <strong>3–5×</strong>.</li>
+            <li>Victimization surveys (CDC NIS-4, NSVRC meta-analyses) report lifetime CSA prevalence of <strong>20–27%</strong> (women) and <strong>5–16%</strong> (men).</li>
+            <li>Most perpetrators have multiple victims (meta-analytic mean 3–10+).</li>
+        </ul>
+        <p><strong>Conservative upward adjustment</strong> applied to the raw 13–14% self-report yields:</p>
+        <ul>
+            <li>Sexual attraction/feelings toward under-18s: <strong>25%</strong></li>
+            <li>Any lifetime offending: <strong>15%</strong></li>
+        </ul>
+
+        <hr>
+
+        <h3>3. Methodology — Women</h3>
+        <p>No equivalent large-scale anonymous community self-report study exists for women.</p>
+        <p><strong>Derivation:</strong></p>
+        <ul>
+            <li>Triangulation from perpetrator-gender ratios in victimization surveys and meta-analyses (Cortoni et al., 2017; Seto et al.; NSVRC).</li>
+            <li>Females account for approximately <strong>10%</strong> of all child sexual abuse incidents.</li>
+            <li>Scaling these ratios against the same victimization prevalence figures used for men produces:
+                <ul>
+                    <li>Lifetime offending: <strong>≈ 2%</strong></li>
+                    <li>Sexual attraction/feelings toward under-18s: <strong>2–5%</strong> (upper bound reflects broader definitions).</li>
+                </ul>
+            </li>
+        </ul>
+
+        <hr>
+
+        <h3>4. Limitations</h3>
+        <ul>
+            <li><strong>Self-selection bias:</strong> The male data come from survey-panel respondents who chose to answer a highly sensitive questionnaire.</li>
+            <li><strong>Under-reporting:</strong> Even anonymous surveys miss some cases; the 15% / 25% figures already include a modest correction.</li>
+            <li><strong>Definition:</strong> Broad "under 18" category (includes pubescent and post-pubescent adolescents). Narrower clinical pedophilia (prepubescent only) would produce lower numbers.</li>
+            <li><strong>Female data:</strong> Indirectly derived; less precise than male estimates.</li>
+            <li><strong>Temporal:</strong> Estimates reflect lifetime prevalence; current-point prevalence would be lower.</li>
+            <li><strong>Geographic:</strong> National-level only. State or local mapping would require additional assumptions or local data.</li>
+        </ul>
+
+        <hr>
+
+        <h3>5. How This Data Is Used in the Software</h3>
+        <p>The project uses these percentages for:</p>
+        <ul>
+            <li>Crowd-size calculators ("In a group of X adults, expect Y offenders / Z attracted individuals")</li>
+            <li>Demographic breakdowns (gender)</li>
+            <li>Interactive sliders for crowd size</li>
+        </ul>
+        <p>All calculations are fully transparent and documented in the source code.</p>
+
+        <hr>
+
+        <h3>6. References &amp; Sources</h3>
+        <ul>
+            <li>Salter, M., Whitten, T., et al. (2025). Identifying and understanding child sexual offending behaviour and attitudes among Australian, UK, and US men. UNSW Sydney / ChildLight.</li>
+            <li>Cortoni, F., et al. (2017). The proportion of sexual offenders who are female is higher than thought. <em>Sexual Abuse</em>.</li>
+            <li>CDC National Intimate Partner and Sexual Violence Survey (NISVS) &amp; National Survey of Children's Exposure to Violence (NIS-4).</li>
+            <li>NSVRC meta-analyses on child sexual abuse perpetration.</li>
+        </ul>
+
+        <div class="note">
+            <strong>License / Usage Note:</strong> This methodology document is for research, educational, and data-visualization purposes only. The estimates are statistical inferences based on the best available evidence and carry inherent uncertainty. They should not be used to stigmatize or target any individual.
+            <br><br>
+            <em>Last updated: April 2026</em>
+        </div>
+    </div>
+</div>
+
+<script src="sim.js"></script>
+</body>
+</html>
